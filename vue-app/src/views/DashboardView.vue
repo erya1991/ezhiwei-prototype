@@ -1,13 +1,28 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, defineAsyncComponent } from 'vue'
 import { useRouter } from 'vue-router'
 import * as echarts from 'echarts'
 import { useEcharts } from '../composables/useEcharts'
 import { stats, hazards, trend30d, SPECIALTIES, STATUS } from '../data/safety'
+import { SPECIALTY_LIST, STATUS_META } from '../data/specialtyTwinData'
 import CenterTopCard from '../components/dashboard/CenterTopCard.vue'
 import CenterBottomCard from '../components/dashboard/CenterBottomCard.vue'
 
+const DigitalTwinModal = defineAsyncComponent(() =>
+  import('../components/dashboard/twin/DigitalTwinModal.vue')
+)
+
 const router = useRouter()
+
+// —— 弹出式数字孪生状态 ——
+const twinOpen = ref(false)
+const activeSpecialtyId = ref('pure-water')
+const twinStatusById = Object.fromEntries(SPECIALTY_LIST.map(s => [s.id, s.status]))
+
+function openSpecialtyTwin(specialtyId) {
+  activeSpecialtyId.value = specialtyId || 'pure-water'
+  twinOpen.value = true
+}
 
 // —— 左栏 · 安全态势 4 项核心指标 ——
 const kpiItems = computed(() => [
@@ -43,7 +58,8 @@ const sourceRows = [
 const maxSpec = computed(() => Math.max(1, ...Object.values(stats.value.bySpecialty)))
 const specRows = computed(() => SPECIALTIES.map(s => ({
   ...s,
-  count: stats.value.bySpecialty[s.id] || 0
+  count: stats.value.bySpecialty[s.id] || 0,
+  twinStatus: twinStatusById[s.id] || 'normal'
 })))
 
 // —— 右栏 · 隐患趋势 ——
@@ -89,12 +105,25 @@ const recentHazards = computed(() =>
   [...hazards].sort((a, b) => (b.foundAt > a.foundAt ? 1 : -1)).slice(0, 8)
 )
 
+function handleSourceClick(s) {
+  if (s.source === 'device') {
+    openSpecialtyTwin('pure-water')
+    return
+  }
+  go(s.target)
+}
+
 function go(path) { router.push(path) }
 </script>
 
 <template>
   <CenterTopCard />
   <CenterBottomCard />
+  <DigitalTwinModal
+    :visible="twinOpen"
+    :initial-specialty-id="activeSpecialtyId"
+    @close="twinOpen = false"
+  />
 
   <div class="main">
     <!-- ===== 左栏 ===== -->
@@ -155,7 +184,7 @@ function go(path) { router.push(path) }
           <div class="source-list">
             <div
               v-for="s in sourceRows" :key="s.source"
-              class="source-item" @click="go(s.target)"
+              class="source-item" @click="handleSourceClick(s)"
             >
               <div class="source-icon" :style="{ color: s.color }" v-html="s.icon"></div>
               <div class="source-info">
@@ -172,18 +201,35 @@ function go(path) { router.push(path) }
       <div class="card">
         <div class="card-header">
           <span class="card-header-left">八大专项风险分布</span>
-          <span class="card-subtitle">隐患数</span>
+          <span class="card-subtitle spec-entry-hint">点击进入数字孪生 ›</span>
         </div>
         <div class="card-body">
           <div class="spec-list">
-            <div v-for="s in specRows" :key="s.id" class="spec-row" @click="go('/twin')">
+            <button
+              v-for="s in specRows"
+              :key="s.id"
+              type="button"
+              class="spec-row"
+              :title="`点击打开${s.name}数字孪生监测`"
+              @click="openSpecialtyTwin(s.id)"
+            >
               <span class="spec-icon">{{ s.icon }}</span>
               <span class="spec-name">{{ s.short }}</span>
               <span class="spec-bar">
                 <span class="spec-bar-fill" :style="{ width: (s.count / maxSpec * 100) + '%', background: s.color }"></span>
               </span>
               <span class="spec-count" :style="{ color: s.color }">{{ s.count }}</span>
-            </div>
+              <span
+                class="spec-status"
+                :style="{
+                  color: STATUS_META[s.twinStatus].textColor || STATUS_META[s.twinStatus].color,
+                  background: STATUS_META[s.twinStatus].bg
+                }"
+              >
+                {{ STATUS_META[s.twinStatus].label }}
+              </span>
+              <span class="spec-arrow">›</span>
+            </button>
           </div>
         </div>
       </div>
@@ -222,16 +268,25 @@ function go(path) { router.push(path) }
 .todo-mini-count { font-size: 18px; font-weight: 700; color: var(--text); flex-shrink: 0; }
 
 /* 八大专项分布 */
-.spec-list { display: flex; flex-direction: column; gap: 8px; }
+.spec-entry-hint { color: var(--blue); font-weight: 500; }
+.spec-list { display: flex; flex-direction: column; gap: 6px; }
 .spec-row {
-  display: flex; align-items: center; gap: 8px;
-  cursor: pointer; border-radius: 6px; padding: 2px 4px;
-  transition: background var(--transition);
+  display: flex; align-items: center; gap: 6px; width: 100%;
+  border: 1px solid transparent; background: rgba(255,255,255,0.34);
+  cursor: pointer; border-radius: 7px; padding: 4px 6px; text-align: left;
+  transition: all var(--transition);
 }
-.spec-row:hover { background: rgba(255,255,255,0.45); }
+.spec-row:hover {
+  background: rgba(232,241,252,0.78);
+  border-color: rgba(33,115,216,0.25);
+  transform: translateX(1px);
+}
 .spec-icon { flex-shrink: 0; width: 18px; text-align: center; font-size: 13px; }
-.spec-name { flex-shrink: 0; width: 60px; font-size: 11px; color: var(--text-sec); font-weight: 500; }
-.spec-bar { flex: 1; height: 6px; background: rgba(0,0,0,0.05); border-radius: 3px; overflow: hidden; }
-.spec-bar-fill { display: block; height: 100%; border-radius: 3px; transition: width 400ms ease; }
+.spec-name { flex-shrink: 0; width: 56px; font-size: 11px; color: var(--text); font-weight: 600; }
+.spec-bar { flex: 1; height: 6px; background: rgba(0,0,0,0.06); border-radius: 999px; overflow: hidden; }
+.spec-bar-fill { display: block; height: 100%; border-radius: 999px; transition: width 400ms ease; }
 .spec-count { flex-shrink: 0; width: 16px; text-align: right; font-size: 12px; font-weight: 700; }
+.spec-status { flex-shrink: 0; font-size: 10px; font-weight: 600; padding: 1px 5px; border-radius: 4px; line-height: 1.3; }
+.spec-arrow { flex-shrink: 0; font-size: 13px; color: var(--text-ter); line-height: 1; }
+.spec-row:hover .spec-arrow { color: var(--blue); }
 </style>
