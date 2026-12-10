@@ -315,6 +315,7 @@ onBeforeUnmount(() => {
                 :hotspots="activeSpec.hotspots"
                 :selected-hotspot-key="selectedHotspotKey"
                 :active="visible"
+                :fit-scale="activeSpec.modelFitScale || 1"
                 @marker-click="handleMarkerClick"
               />
             </div>

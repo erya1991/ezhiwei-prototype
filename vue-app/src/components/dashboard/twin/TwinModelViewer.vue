@@ -82,7 +82,10 @@ const props = defineProps({
   modelSrc: { type: String, default: '' },
   hotspots: { type: Array, default: () => [] },
   selectedHotspotKey: { type: String, default: '' },
-  active: { type: Boolean, default: true }
+  active: { type: Boolean, default: true },
+  // 相机适配系数：默认 1（按最长边计算）。接近立方体的模型对角线比最长边长，
+  // 需要 >1 把相机拉远，否则会被裁切。仅影响相机距离，不影响模型尺寸。
+  fitScale: { type: Number, default: 1 }
 })
 
 const emit = defineEmits(['marker-click'])
@@ -217,7 +220,7 @@ function frameModelAndBindHotspots(rootObj) {
   const finalMax = Math.max(finalSize.x, finalSize.y, finalSize.z) || 1
 
   const fovRad = (camera.fov * Math.PI) / 180
-  const dist = (finalMax / (2 * Math.tan(fovRad / 2))) * 0.86
+  const dist = (finalMax / (2 * Math.tan(fovRad / 2))) * 0.86 * (props.fitScale || 1)
   camera.near = Math.max(0.05, finalMax / 120)
   camera.far = finalMax * 60
   camera.updateProjectionMatrix()

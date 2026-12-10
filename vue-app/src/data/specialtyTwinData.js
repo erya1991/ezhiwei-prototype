@@ -45,7 +45,9 @@ export const SPECIALTY_LIST = [
     short: '医用气体',
     icon: '🫧',
     color: '#2173D8',
-    modelType: 'procedural',
+    modelType: 'glb',
+    modelSrc: '/models/medical-gas.glb',
+    modelFitScale: 1.5,
     modelTitle: '液氧站与医用气体汇流排撬装系统',
     location: '住院楼 A 栋 B1 液氧站 / 中心供气机房',
     desc: '液氧储罐 · 汽化器 · 气体汇流排 · 负压吸引与压缩空气机组',
@@ -128,7 +130,7 @@ export const SPECIALTY_LIST = [
         key: 'lox-tank',
         label: '液氧储罐',
         status: 'normal',
-        frac: [0.22, 0.62, 0.5],
+        frac: [0.709, 0.839, 0.975],
         deviceName: '1# 低温液氧储罐（10m³）',
         params: ['液氧储罐液位', '储罐内压'],
         hazards: ['HZ-2026-012']
@@ -137,7 +139,7 @@ export const SPECIALTY_LIST = [
         key: 'vaporizer',
         label: '空温汽化器',
         status: 'warn',
-        frac: [0.46, 0.56, 0.48],
+        frac: [0.737, 0.608, 0.597],
         deviceName: '翅片式空温汽化器组',
         params: ['汽化器出口压力', '汽化器出口温度'],
         hazards: ['HZ-2026-004']
@@ -146,7 +148,7 @@ export const SPECIALTY_LIST = [
         key: 'manifold',
         label: '气体汇流排',
         status: 'normal',
-        frac: [0.68, 0.45, 0.45],
+        frac: [0.795, 0.397, 0.209],
         deviceName: '全自动切换医用氧气汇流排',
         params: ['氧气总管压力', '二级减压压力', '氧气纯度'],
         hazards: ['HZ-2026-007']
@@ -155,7 +157,7 @@ export const SPECIALTY_LIST = [
         key: 'vacuum-skid',
         label: '负压吸引机组',
         status: 'warn',
-        frac: [0.84, 0.36, 0.58],
+        frac: [0.889, 0.145, 0.126],
         deviceName: '双泵负压吸引与空压撬块',
         params: ['负压吸引真空度', '压缩空气压力', '负压机组电流'],
         hazards: ['HZ-2026-002']
@@ -172,6 +174,7 @@ export const SPECIALTY_LIST = [
     color: '#00A6C8',
     modelType: 'glb',
     modelSrc: '/models/water-system-skid.glb',
+    modelFitScale: 1.15,
     modelTitle: '中央医用 RO + EDI 纯水撬装机组',
     location: '医技楼 2F 中央纯水机房',
     desc: '原水预处理 · 双级 RO 反渗透 · EDI 电去离子 · 储存分配',
@@ -260,7 +263,7 @@ export const SPECIALTY_LIST = [
         key: 'pre',
         label: '预处理段',
         status: 'normal',
-        frac: [0.2, 0.55, 0.5],
+        frac: [0.193, 0.519, 0.561],
         deviceName: '多介质 / 活性炭预处理罐',
         params: ['原水压力', '余氯含量', 'SDI₁₅ 污染指数', '多介质过滤器压差'],
         hazards: []
@@ -269,7 +272,7 @@ export const SPECIALTY_LIST = [
         key: 'ro',
         label: 'RO 膜组',
         status: 'alarm',
-        frac: [0.5, 0.68, 0.5],
+        frac: [0.505, 0.683, 0.561],
         deviceName: '双级 RO 反渗透膜壳阵列',
         params: ['产水电导率', 'RO 段间压差', '产水流量', '系统回收率'],
         hazards: ['HZ-2026-003']
@@ -278,7 +281,7 @@ export const SPECIALTY_LIST = [
         key: 'edi',
         label: 'EDI 模块',
         status: 'normal',
-        frac: [0.8, 0.55, 0.5],
+        frac: [0.807, 0.54, 0.39],
         deviceName: 'EDI 深度脱盐电去离子单元',
         params: ['EDI 产水电阻率', 'TOC 总有机碳'],
         hazards: []
@@ -287,7 +290,7 @@ export const SPECIALTY_LIST = [
         key: 'tank',
         label: '分配水箱',
         status: 'normal',
-        frac: [0.5, 0.18, 0.5],
+        frac: [0.497, 0.186, 0.512],
         deviceName: '卫生级不锈钢纯水箱与分配泵',
         params: ['纯水箱液位', '紫外消毒灯强度'],
         hazards: ['HZ-2026-014']
@@ -302,7 +305,9 @@ export const SPECIALTY_LIST = [
     short: '净化工程',
     icon: '❄️',
     color: '#00B8A9',
-    modelType: 'procedural',
+    modelType: 'glb',
+    modelSrc: '/models/purification.glb',
+    modelFitScale: 1.4,
     modelTitle: '手术部洁净空调机组（AHU）与送回风系统',
     location: '手术部 5F 净化空调机房',
     desc: '洁净空调机组 · 变频风机 · 初中高效过滤器 · 送回风管网',
@@ -372,7 +377,7 @@ export const SPECIALTY_LIST = [
         key: 'filter-bank',
         label: '初中效过滤段',
         status: 'normal',
-        frac: [0.22, 0.52, 0.5],
+        frac: [0.032, 0.527, 0.484],
         deviceName: 'G4 初效 + F8 中效过滤箱',
         params: ['初效过滤器阻力', '高效过滤器阻力'],
         hazards: ['HZ-2026-013']
@@ -381,7 +386,7 @@ export const SPECIALTY_LIST = [
         key: 'ahu-fan',
         label: '变频送风机',
         status: 'normal',
-        frac: [0.48, 0.5, 0.5],
+        frac: [0.198, 0.976, 0.432],
         deviceName: 'EC 离心洁净送风机组',
         params: ['送风机运行频率', '新风换气次数'],
         hazards: []
@@ -390,7 +395,7 @@ export const SPECIALTY_LIST = [
         key: 'supply-duct',
         label: '高效送风静压箱',
         status: 'normal',
-        frac: [0.76, 0.72, 0.45],
+        frac: [0.791, 0.758, 0.429],
         deviceName: '3# 手术间层流送风口',
         params: ['洁净区压差', '尘埃粒子(≥0.5μm)'],
         hazards: ['HZ-2026-001']
@@ -399,7 +404,7 @@ export const SPECIALTY_LIST = [
         key: 'return-duct',
         label: '回风监测段',
         status: 'normal',
-        frac: [0.78, 0.32, 0.62],
+        frac: [0.922, 0.51, 0.315],
         deviceName: '下侧回风温湿度测点',
         params: ['洁净室温度', '相对湿度'],
         hazards: ['HZ-2026-008']
@@ -414,7 +419,8 @@ export const SPECIALTY_LIST = [
     short: '射线防护',
     icon: '☢️',
     color: '#7A5AF8',
-    modelType: 'procedural',
+    modelType: 'glb',
+    modelSrc: '/models/radiation.glb',
     modelTitle: '放疗 / CT 屏蔽机房与门机联锁系统',
     location: '医技楼 B1 放疗科 & 1F 放射科 CT 室',
     desc: '放射影像 / 放疗设备 · 铅屏蔽防护室 · 电动屏蔽门 · 控制室',
@@ -482,7 +488,7 @@ export const SPECIALTY_LIST = [
         key: 'gantry',
         label: 'CT / 放疗机架',
         status: 'normal',
-        frac: [0.46, 0.58, 0.48],
+        frac: [0.316, 0.396, 0.122],
         deviceName: '医用高精度螺旋 CT / 放疗主机',
         params: ['控制区辐射剂量率', '机房排风换气次数'],
         hazards: []
@@ -491,7 +497,7 @@ export const SPECIALTY_LIST = [
         key: 'shield-door',
         label: '电动铅屏蔽门',
         status: 'normal',
-        frac: [0.2, 0.52, 0.72],
+        frac: [0.124, 0.553, 0.691],
         deviceName: '4mmPb 自动平移防护门与联锁',
         params: ['门机安全联锁', '防护门缝泄漏剂量', '工作警示灯电流'],
         hazards: ['HZ-2026-009']
@@ -500,7 +506,7 @@ export const SPECIALTY_LIST = [
         key: 'shield-wall',
         label: '铅屏蔽防护墙',
         status: 'normal',
-        frac: [0.55, 0.65, 0.18],
+        frac: [0.552, 0.649, 0.123],
         deviceName: '重晶石混凝土辐射屏蔽墙',
         params: ['屏蔽完整性评估', '屏蔽门闭合密合度'],
         hazards: ['HZ-2026-015']
@@ -509,7 +515,7 @@ export const SPECIALTY_LIST = [
         key: 'console',
         label: '屏蔽控制操作台',
         status: 'normal',
-        frac: [0.82, 0.42, 0.65],
+        frac: [0.926, 0.104, 0.175],
         deviceName: '铅玻璃观察窗与扫描控制站',
         params: ['铅玻璃观察窗外剂量', '控制区辐射剂量率'],
         hazards: []
@@ -526,6 +532,7 @@ export const SPECIALTY_LIST = [
     color: '#FF9500',
     modelType: 'glb',
     modelSrc: '/models/logistics.glb',
+    modelFitScale: 1.6,
     modelTitle: '医院气动物流管道与轨道小车传输系统',
     location: '门诊楼 3F 气动物流中心 / 住院部物流通道',
     desc: '气动传输管道 · 换向器 · 收发站点 · 传输瓶与轨道小车',
@@ -591,7 +598,7 @@ export const SPECIALTY_LIST = [
         key: 'blower',
         label: '气动动力风机',
         status: 'normal',
-        frac: [0.18, 0.36, 0.52],
+        frac: [0.177, 0.349, 0.454],
         deviceName: '中央正负压气动鼓风机组',
         params: ['鼓风机正负压差', '气动管道风速'],
         hazards: []
@@ -600,7 +607,7 @@ export const SPECIALTY_LIST = [
         key: 'diverter',
         label: '多路换向器',
         status: 'normal',
-        frac: [0.48, 0.72, 0.48],
+        frac: [0.475, 0.732, 0.476],
         deviceName: '四路高速管道换向模块',
         params: ['换向器动作耗时', '日传输成功率'],
         hazards: []
@@ -609,7 +616,7 @@ export const SPECIALTY_LIST = [
         key: 'station-3',
         label: '3# 收发站点',
         status: 'normal',
-        frac: [0.78, 0.48, 0.52],
+        frac: [0.834, 0.399, 0.46],
         deviceName: '门诊 3F 检验科收发工作站',
         params: ['3# 站点故障码', '站点在线率'],
         hazards: ['HZ-2026-010']
@@ -618,7 +625,7 @@ export const SPECIALTY_LIST = [
         key: 'rail-car',
         label: '轨道物流小车',
         status: 'normal',
-        frac: [0.5, 0.24, 0.68],
+        frac: [0.47, 0.244, 0.72],
         deviceName: '药房-病区智能轨道小车',
         params: ['轨道小车电量均值', '今日累计传输量'],
         hazards: []
@@ -633,7 +640,9 @@ export const SPECIALTY_LIST = [
     short: '污水处理',
     icon: '♻️',
     color: '#107C10',
-    modelType: 'procedural',
+    modelType: 'glb',
+    modelSrc: '/models/sewage.glb',
+    modelFitScale: 1.08,
     modelTitle: '医院一体化污水处理站（调节-曝气-沉淀-消毒）',
     location: '院区西南角地下污水处理站',
     desc: '调节池 · 生物曝气池 · 二沉池 · 次氯酸钠加药消毒与排放监测',
@@ -700,7 +709,7 @@ export const SPECIALTY_LIST = [
         key: 'eq-tank',
         label: '调节池',
         status: 'normal',
-        frac: [0.18, 0.45, 0.52],
+        frac: [0.188, 0.463, 0.545],
         deviceName: '格栅与均质调节池',
         params: ['调节池液位', '日处理水量'],
         hazards: ['HZ-2026-016']
@@ -709,7 +718,7 @@ export const SPECIALTY_LIST = [
         key: 'aeration',
         label: '曝气生物池',
         status: 'normal',
-        frac: [0.42, 0.5, 0.48],
+        frac: [0.426, 0.575, 0.481],
         deviceName: '微孔曝气好氧生物反应池',
         params: ['曝气池溶解氧 DO', '出水 COD'],
         hazards: []
@@ -718,7 +727,7 @@ export const SPECIALTY_LIST = [
         key: 'clarifier',
         label: '二沉池',
         status: 'normal',
-        frac: [0.68, 0.52, 0.5],
+        frac: [0.655, 0.561, 0.501],
         deviceName: '辐流式斜管沉淀池与刮泥机',
         params: ['出水 pH 值', '粪大肠菌群'],
         hazards: []
@@ -727,7 +736,7 @@ export const SPECIALTY_LIST = [
         key: 'dosing',
         label: '加药消毒撬块',
         status: 'normal',
-        frac: [0.85, 0.42, 0.62],
+        frac: [0.878, 0.435, 0.62],
         deviceName: '次氯酸钠计量加药与接触消毒单元',
         params: ['总余氯浓度', '次氯酸钠投加频率'],
         hazards: ['HZ-2026-005']
@@ -744,6 +753,7 @@ export const SPECIALTY_LIST = [
     color: '#E0409A',
     modelType: 'glb',
     modelSrc: '/models/call.glb',
+    modelFitScale: 1.12,
     modelTitle: '智慧病区护理呼叫对讲与信息发布系统',
     location: '住院楼 A 栋 3F 智慧护理单元',
     desc: '护士站主机 · 病床呼叫终端 · 走廊双面显示屏 · POE 弱电汇聚',
@@ -808,7 +818,7 @@ export const SPECIALTY_LIST = [
         key: 'nurse-host',
         label: '护士站主机',
         status: 'normal',
-        frac: [0.28, 0.48, 0.55],
+        frac: [0.203, 0.452, 0.562],
         deviceName: '智慧病区数字医护主机台',
         params: ['平均呼叫响应时间', '今日呼叫总次数', '语音对讲延迟'],
         hazards: []
@@ -817,7 +827,7 @@ export const SPECIALTY_LIST = [
         key: 'corridor-led',
         label: '走廊 LED 显示屏',
         status: 'normal',
-        frac: [0.5, 0.82, 0.45],
+        frac: [0.545, 0.409, 0.061],
         deviceName: '走廊双面点阵呼叫信息屏',
         params: ['走廊屏通信状态', '排队叫号服务'],
         hazards: []
@@ -826,7 +836,7 @@ export const SPECIALTY_LIST = [
         key: 'bed-unit',
         label: '床头呼叫分机',
         status: 'normal',
-        frac: [0.76, 0.46, 0.56],
+        frac: [0.74, 0.359, 0.551],
         deviceName: '08 床设备带呼叫对讲终端',
         params: ['终端设备在线率', '未接听超时次数'],
         hazards: ['HZ-2026-011']
@@ -835,7 +845,7 @@ export const SPECIALTY_LIST = [
         key: 'poe-rack',
         label: '弱电 POE 汇聚柜',
         status: 'normal',
-        frac: [0.16, 0.44, 0.28],
+        frac: [0.191, 0.385, 0.252],
         deviceName: '病区弱电间 POE 交换机机柜',
         params: ['POE 交换机负载', '终端设备在线率'],
         hazards: []
@@ -852,6 +862,7 @@ export const SPECIALTY_LIST = [
     color: '#D93025',
     modelType: 'glb',
     modelSrc: '/models/hyperbaric.glb',
+    modelFitScale: 1.25,
     modelTitle: '大型医用空气加压多人高压氧舱群',
     location: '康复中心 1F 高压氧治疗区',
     desc: '高压氧舱主体 · 观察窗 · 气密舱门 · 控制台 · 供氧与消防管路',
@@ -917,7 +928,7 @@ export const SPECIALTY_LIST = [
         key: 'main-chamber',
         label: '高压氧主舱体',
         status: 'normal',
-        frac: [0.46, 0.6, 0.48],
+        frac: [0.461, 0.694, 0.31],
         deviceName: '12 人医用空气加压主治疗舱',
         params: ['主舱治疗压力', '舱内氧浓度', '传感器漂移偏差'],
         hazards: ['HZ-2026-006']
@@ -926,7 +937,7 @@ export const SPECIALTY_LIST = [
         key: 'hatch-door',
         label: '气密舱门与过渡舱',
         status: 'normal',
-        frac: [0.18, 0.48, 0.52],
+        frac: [0.185, 0.478, 0.518],
         deviceName: '内开式自紧气密舱门与过渡舱',
         params: ['过渡舱压力', '舱内环境温度'],
         hazards: []
@@ -935,7 +946,7 @@ export const SPECIALTY_LIST = [
         key: 'ctrl-cabinet',
         label: '主控操作台',
         status: 'normal',
-        frac: [0.8, 0.44, 0.64],
+        frac: [0.795, 0.398, 0.713],
         deviceName: '计算机自动操舱控制柜',
         params: ['舱内相对湿度', '主舱治疗压力'],
         hazards: []
@@ -944,7 +955,7 @@ export const SPECIALTY_LIST = [
         key: 'o2-piping',
         label: '供氧与消防管路',
         status: 'normal',
-        frac: [0.58, 0.36, 0.25],
+        frac: [0.554, 0.933, 0.521],
         deviceName: '高压供氧阀组与应急水喷淋系统',
         params: ['供氧总管压力', '水喷淋消防水压'],
         hazards: []
