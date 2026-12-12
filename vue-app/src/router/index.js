@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { isAuthenticated } from '../composables/useAuth'
+import { isAuthenticated, currentRole, getHomeRouteForRole } from '../composables/useAuth'
 
 const routes = [
   {
@@ -8,12 +8,18 @@ const routes = [
     component: () => import('../views/LoginView.vue'),
     meta: { title: '登录', public: true }
   },
-  // —— 总览 ——
+  // —— 总览与个人工作台 ——
   {
     path: '/',
     name: 'dashboard',
     component: () => import('../views/DashboardView.vue'),
-    meta: { title: '安全总览' }
+    meta: { title: '安全总览', requiresDashboard: true }
+  },
+  {
+    path: '/workbench',
+    name: 'workbench',
+    component: () => import('../views/WorkbenchView.vue'),
+    meta: { title: '个人工作台' }
   },
   // —— 三重防线 · 隐患感知 ——
   {
@@ -80,10 +86,11 @@ const router = createRouter({
   routes
 })
 
-// 登录鉴权：未登录访问平台页面重定向到登录页；已登录访问登录页重定向到驾驶舱。
+// 登录鉴权与角色分流：管理人员默认进入驾驶舱（/），普通人员与分包人员默认进入个人工作台（/workbench）
 router.beforeEach((to) => {
   if (!to.meta.public && !isAuthenticated.value) return { name: 'login' }
-  if (to.name === 'login' && isAuthenticated.value) return { name: 'dashboard' }
+  if (to.name === 'login' && isAuthenticated.value) return { path: getHomeRouteForRole() }
+  if (to.meta.requiresDashboard && !currentRole.value.canViewDashboard) return { name: 'workbench' }
 })
 
 export default router

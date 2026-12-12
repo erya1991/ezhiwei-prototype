@@ -1,13 +1,14 @@
 <script setup>
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { login, saveRemember, loadRemember, clearRemember } from '../composables/useAuth'
+import { login, saveRemember, loadRemember, clearRemember, ROLE_LIST, currentRoleKey } from '../composables/useAuth'
 import { showToast } from '../composables/useToast'
 
 const router = useRouter()
 
 const account = ref('')
 const password = ref('')
+const selectedRole = ref(currentRoleKey.value || 'hospital-admin')
 const remember = ref(false)
 const loading = ref(false)
 
@@ -28,12 +29,12 @@ function onLogin() {
   loading.value = true
   // 稍作停顿，呈现按钮 loading 态与细腻的过渡
   setTimeout(() => {
-    const res = login(a, p)
+    const res = login(a, p, selectedRole.value)
     if (res.ok) {
       if (remember.value) saveRemember(a, p)
       else clearRemember()
       showToast('登录成功，正在进入平台…')
-      setTimeout(() => router.replace('/'), 420)
+      setTimeout(() => router.replace(res.homeRoute || '/'), 420)
     } else {
       showToast(res.error, true)
       loading.value = false
@@ -102,6 +103,23 @@ function onForgot() {
               </div>
             </label>
 
+            <div class="field">
+              <span class="field-label">登录角色（决定默认首页）</span>
+              <div class="role-pills">
+                <button
+                  v-for="r in ROLE_LIST"
+                  :key="r.key"
+                  type="button"
+                  class="role-pill-btn"
+                  :class="{ active: selectedRole === r.key }"
+                  @click="selectedRole = r.key"
+                >
+                  <span>{{ r.shortLabel }}</span>
+                  <small>{{ r.canViewDashboard ? '驾驶舱' : '工作台' }}</small>
+                </button>
+              </div>
+            </div>
+
             <div class="card-row">
               <label class="remember">
                 <input type="checkbox" v-model="remember">
@@ -124,6 +142,39 @@ function onForgot() {
 </template>
 
 <style scoped>
+.role-pills {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.role-pill-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  background: rgba(255, 255, 255, 0.72);
+  font-size: 12px;
+  font-weight: 600;
+  color: #334155;
+  cursor: pointer;
+  transition: all 150ms ease;
+}
+.role-pill-btn small {
+  font-size: 10px;
+  font-weight: 500;
+  color: #64748b;
+}
+.role-pill-btn.active {
+  border-color: #2173D8;
+  background: #E8F1FC;
+  color: #2173D8;
+}
+.role-pill-btn.active small {
+  color: #2173D8;
+}
+
 .login-page {
   position: fixed;
   inset: 0;
