@@ -1,281 +1,292 @@
-// ==================== E智维 · 12月16日汇报版驾驶舱数据源（严格对齐 V1.4 口径） ====================
-// 1. 隐患状态：仅「待处理 / 已处理」两态（V1.4 三.13）
-// 2. 工单状态：仅「待处理 / 处理中 / 待验收 / 已关闭」四态，取消待派发/待接单（V1.4 四.16）
-// 3. 责任分类：最新版八大专业 + 其他（总包建筑维保），共 9 类（V1.4 一.5）
-// 4. 全页指标严格数值自洽：同时间维度下，KPI / 四态漏斗 / 分类图表 / 来源图表 / 主体履约之和完全相等
+// ==================== E智维 · 维保期总包统筹大屏驾驶舱数据源 ====================
+// 1. 业务前提：医院项目维保期，施工总包统筹分包，问题由院方提报或总包自查，按七大系统归口分包处置
+// 2. 七大系统严格对齐后台专业字典（电力/热源/燃气/制冷及空调/给排水/电梯/医疗专项）
+// 3. 数值严格自洽：全屏指标无重复；中央总览 = 七大系统之和 = 分包排行之和 = 问题来源之和
 
 export const TIME_RANGES = [
   { key: 'month', label: '本月' },
   { key: '30d', label: '近30天' },
-  { key: 'all', label: '全部' }
+  { key: 'all', label: '维保期累计' }
 ]
 
-// 风险台账（V1.4 二.10：仅关联专业，不按项目/时间过滤，全院专业通用）
-export const RISK_LEDGER_SUMMARY = {
-  totalPoints: 36,
-  totalHazards: 142,
+// 风险点家底（全院专业通用，与时间区间解耦）
+export const RISK_BASE = {
+  total: 36,
   high: 8,
   mid: 16,
-  low: 12,
-  measureCoverage: 100, // 五类管控措施配置覆盖率
-  deviceTotal: 250,
-  subjectTotal: 6 // 1 院方 + 1 总包 + 4 分包
+  low: 12
+}
+
+// 七大系统基础配置（严格匹配专业名称与编码）
+export const SEVEN_SYSTEM_META = [
+  {
+    code: 'electrical',
+    name: '电力系统',
+    icon: '⚡',
+    color: '#2173D8',
+    vendor: '盛源电力工程分包',
+    devices: 168
+  },
+  {
+    code: 'heat_source',
+    name: '热源系统',
+    icon: '🔥',
+    color: '#FF7A00',
+    vendor: '恒温热力设备分包',
+    devices: 46
+  },
+  {
+    code: 'gas_supply',
+    name: '燃气系统',
+    icon: '⛽',
+    color: '#00A6C8',
+    vendor: '安燃燃气工程分包',
+    devices: 38
+  },
+  {
+    code: 'hvac',
+    name: '制冷及空调系统',
+    icon: '❄️',
+    color: '#00B8A9',
+    vendor: '洁净暖通机电分包',
+    devices: 214
+  },
+  {
+    code: 'water_supply_drainage',
+    name: '给排水系统',
+    icon: '🚰',
+    color: '#3B82F6',
+    vendor: '净源给排水水务分包',
+    devices: 186
+  },
+  {
+    code: 'elevator',
+    name: '电梯系统',
+    icon: '🛗',
+    color: '#7A5AF8',
+    vendor: '迅达电梯维保分包',
+    devices: 36
+  },
+  {
+    code: 'medical_specialties',
+    name: '医疗专项',
+    icon: '🏥',
+    color: '#D93025',
+    vendor: '医疗专项分包群(4家)',
+    devices: 252, // 精确等于 8 大医疗子专项之和 (24+18+32+14+42+20+86+16)
+    isCore: true
+  }
+]
+
+const STATUS_LABEL_MAP = {
+  normal: '正常',
+  warn: '预警',
+  alarm: '告警'
+}
+
+function buildRangePayload({
+  updatedAt,
+  sysDynamic,
+  sourceSplit,
+  hazardStats,
+  orderStates,
+  avgHandleHours,
+  timelyRate,
+  vendors,
+  supervision,
+  trend
+}) {
+  const systems = SEVEN_SYSTEM_META.map((meta) => {
+    const dyn = sysDynamic[meta.code]
+    const total = dyn.inProgress + dyn.closed
+    return {
+      ...meta,
+      ...dyn,
+      total,
+      statusLabel: STATUS_LABEL_MAP[dyn.status] || '运行正常',
+      closeRate: total ? +((dyn.closed / total) * 100).toFixed(1) : 100
+    }
+  })
+
+  const totalDevices = systems.reduce((s, x) => s + x.devices, 0)
+  const inProgressOrders = systems.reduce((s, x) => s + x.inProgress, 0)
+  const closedOrders = systems.reduce((s, x) => s + x.closed, 0)
+  const totalOrders = inProgressOrders + closedOrders
+  const closeRate = totalOrders ? +((closedOrders / totalOrders) * 100).toFixed(1) : 100
+
+  return {
+    updatedAt,
+    overview: {
+      totalDevices,
+      inProgressOrders,
+      closedOrders,
+      totalOrders,
+      closeRate,
+      avgHandleHours,
+      timelyRate,
+      orderStates
+    },
+    systems,
+    sources: sourceSplit,
+    hazard: hazardStats,
+    vendors: vendors.map((v) => ({
+      ...v,
+      total: v.inProgress + v.closed,
+      closeRate: v.inProgress + v.closed ? +((v.closed / (v.inProgress + v.closed)) * 100).toFixed(1) : 100
+    })),
+    supervision,
+    trend
+  }
 }
 
 export const DASHBOARD_BY_RANGE = {
-  month: {
-    updatedAt: '2026-12-11 09:30',
-    // 隐患两态（待处理 + 已处理 = total）
-    hazard: {
-      total: 18,
+  month: buildRangePayload({
+    updatedAt: '2026-12-14 14:30',
+    sysDynamic: {
+      electrical: { inProgress: 1, closed: 8, pendingHazards: 0, status: 'normal' },
+      heat_source: { inProgress: 1, closed: 5, pendingHazards: 0, status: 'normal' },
+      gas_supply: { inProgress: 0, closed: 4, pendingHazards: 0, status: 'normal' },
+      hvac: { inProgress: 2, closed: 11, pendingHazards: 1, status: 'warn' },
+      water_supply_drainage: { inProgress: 1, closed: 9, pendingHazards: 0, status: 'normal' },
+      elevator: { inProgress: 0, closed: 5, pendingHazards: 0, status: 'normal' },
+      medical_specialties: { inProgress: 6, closed: 25, pendingHazards: 3, status: 'alarm' }
+    },
+    // 问题来源总和 = 50 + 28 = 78（与总工单 11 + 67 = 78 一致）
+    sourceSplit: {
+      total: 78,
+      selfCheck: 50,
+      hospitalReport: 28,
+      selfRate: 64.1,
+      hospitalRate: 35.9
+    },
+    // 待处理隐患 = 4（与七大系统 pendingHazards 之和 1 + 3 = 4 一致）
+    hazardStats: {
       pending: 4,
-      resolved: 14,
-      closeRate: 77.8,
-      bySource: [
-        { name: 'AI 随手拍', value: 13, color: '#2173D8' },
-        { name: 'Web 人工排查', value: 5, color: '#7A5AF8' }
-      ]
+      resolved: 32,
+      total: 36,
+      closeRate: 88.9
     },
-    // 统一工单四态（pending + processing + inspecting + closed = total）
-    workOrder: {
-      total: 46,
-      pending: 3,
-      processing: 5,
-      inspecting: 3,
-      closed: 35,
-      inProgressTotal: 11,
-      closeRate: 76.1,
-      avgHandleHours: 2.4, // 实际处理时长（首次接单 -> 首次提交待验收）
-      avgTotalHours: 5.8,  // 工单整体耗时（创建 -> 验收关闭）
-      // 按责任分类（八大专业 + 其他，和 = 46）
-      byCategory: [
-        { name: '医用气体', value: 8, color: '#2173D8' },
-        { name: '净化工程', value: 7, color: '#00B8A9' },
-        { name: '医疗纯水', value: 6, color: '#00A6C8' },
-        { name: '其他(总包)', value: 7, color: '#6B7A90' },
-        { name: '物流传输', value: 5, color: '#FF9500' },
-        { name: '呼叫对讲', value: 4, color: '#E0409A' },
-        { name: '污水处理', value: 4, color: '#107C10' },
-        { name: '射线防护', value: 3, color: '#7A5AF8' },
-        { name: '高压氧舱', value: 2, color: '#D93025' }
-      ],
-      // 按工单来源（和 = 46）
-      bySource: [
-        { name: 'AI隐患随手拍转单', value: 18, color: '#2173D8' },
-        { name: '小程序问题上报', value: 22, color: '#00A6C8' },
-        { name: 'Web台账新增', value: 6, color: '#7A5AF8' }
-      ],
-      trend: {
-        labels: ['11-15', '11-19', '11-23', '11-27', '12-01', '12-05', '12-09', '12-11'],
-        created: [5, 6, 7, 5, 6, 7, 6, 4],
-        closed: [4, 5, 6, 4, 5, 6, 3, 2]
-      }
-    },
-    // 安全责任主体履约（total 和 = 46，closed 和 = 35）
-    subjects: [
-      { name: '中建八局总包运维部', role: '总包', scope: '其他(建筑维保)', total: 7, closed: 6, avgHours: 2.1 },
-      { name: '华康医用气体维保', role: '分包', scope: '医用气体 / 高压氧舱', total: 10, closed: 8, avgHours: 2.2 },
-      { name: '洁净环境专项维保', role: '分包', scope: '净化工程 / 射线防护', total: 10, closed: 8, avgHours: 2.6 },
-      { name: '净源医疗水务运维', role: '分包', scope: '医疗纯水 / 污水处理', total: 10, closed: 7, avgHours: 2.5 },
-      { name: '智联弱电物流运维', role: '分包', scope: '物流传输 / 呼叫对讲', total: 9, closed: 6, avgHours: 2.4 }
+    // 在办工单细分 = 3 + 5 + 3 = 11
+    orderStates: { pending: 3, processing: 5, inspecting: 3 },
+    avgHandleHours: 2.4,
+    timelyRate: 96.2,
+    // 五大履约分包之和：在办 6+2+1+1+1=11，闭环 25+11+9+8+14=67
+    vendors: [
+      { name: '医疗专项维保组', scope: '医疗专项', inProgress: 6, closed: 25, avgHours: 2.5 },
+      { name: '洁净暖通机电分包', scope: '制冷及空调', inProgress: 2, closed: 11, avgHours: 2.6 },
+      { name: '净源给排水水务', scope: '给排水系统', inProgress: 1, closed: 9, avgHours: 2.2 },
+      { name: '盛源电力工程', scope: '电力系统', inProgress: 1, closed: 8, avgHours: 2.0 },
+      { name: '热源/燃气/电梯专业组', scope: '热源·燃气·电梯', inProgress: 1, closed: 14, avgHours: 1.9 }
     ],
-    // 工单物资自动出库统计（V1.4 五.20.3 & 七.23）
-    materials: {
-      outboundOrders: 19,
-      lowStockAlerts: 2,
-      topItems: [
-        { name: 'G4 初效过滤棉', spec: '595×595mm', qty: 16, unit: '片', stock: 12, warn: true },
-        { name: 'RO 阻垢剂药液', spec: '25kg/桶', qty: 6, unit: '桶', stock: 18, warn: false },
-        { name: '医用氧气减压阀垫片', spec: 'DN20 铜质', qty: 14, unit: '套', stock: 8, warn: true },
-        { name: '次氯酸钠消毒液', spec: '20L/桶', qty: 8, unit: '桶', stock: 24, warn: false },
-        { name: '床头呼叫按键模块', spec: 'IP-H08型', qty: 5, unit: '个', stock: 15, warn: false }
-      ]
+    supervision: {
+      overdue: 0,
+      highRiskActive: 1,
+      highRiskTargetId: 'pure-water',
+      highRiskLabel: '医疗纯水电导率',
+      awaitingAccept: 3
+    },
+    trend: {
+      labels: ['11-18', '11-22', '11-26', '11-30', '12-04', '12-08', '12-14'],
+      created: [9, 11, 12, 10, 13, 12, 11],
+      closed: [8, 10, 11, 9, 11, 10, 8]
     }
-  },
+  }),
 
-  '30d': {
-    updatedAt: '2026-12-11 09:30',
-    hazard: {
-      total: 26,
+  '30d': buildRangePayload({
+    updatedAt: '2026-12-14 14:30',
+    sysDynamic: {
+      electrical: { inProgress: 1, closed: 11, pendingHazards: 0, status: 'normal' },
+      heat_source: { inProgress: 1, closed: 7, pendingHazards: 0, status: 'normal' },
+      gas_supply: { inProgress: 0, closed: 6, pendingHazards: 0, status: 'normal' },
+      hvac: { inProgress: 2, closed: 16, pendingHazards: 1, status: 'warn' },
+      water_supply_drainage: { inProgress: 1, closed: 12, pendingHazards: 0, status: 'normal' },
+      elevator: { inProgress: 0, closed: 7, pendingHazards: 0, status: 'normal' },
+      medical_specialties: { inProgress: 6, closed: 34, pendingHazards: 3, status: 'alarm' }
+    },
+    // 问题来源总和 = 68 + 36 = 104（与总工单 11 + 93 = 104 一致）
+    sourceSplit: {
+      total: 104,
+      selfCheck: 68,
+      hospitalReport: 36,
+      selfRate: 65.4,
+      hospitalRate: 34.6
+    },
+    hazardStats: {
       pending: 4,
-      resolved: 22,
-      closeRate: 84.6,
-      bySource: [
-        { name: 'AI 随手拍', value: 19, color: '#2173D8' },
-        { name: 'Web 人工排查', value: 7, color: '#7A5AF8' }
-      ]
+      resolved: 44,
+      total: 48,
+      closeRate: 91.7
     },
-    workOrder: {
-      total: 68,
-      pending: 3,
-      processing: 5,
-      inspecting: 3,
-      closed: 57,
-      inProgressTotal: 11,
-      closeRate: 83.8,
-      avgHandleHours: 2.3,
-      avgTotalHours: 5.4,
-      byCategory: [
-        { name: '医用气体', value: 12, color: '#2173D8' },
-        { name: '净化工程', value: 11, color: '#00B8A9' },
-        { name: '其他(总包)', value: 10, color: '#6B7A90' },
-        { name: '医疗纯水', value: 9, color: '#00A6C8' },
-        { name: '物流传输', value: 7, color: '#FF9500' },
-        { name: '呼叫对讲', value: 6, color: '#E0409A' },
-        { name: '污水处理', value: 6, color: '#107C10' },
-        { name: '射线防护', value: 4, color: '#7A5AF8' },
-        { name: '高压氧舱', value: 3, color: '#D93025' }
-      ],
-      bySource: [
-        { name: 'AI隐患随手拍转单', value: 26, color: '#2173D8' },
-        { name: '小程序问题上报', value: 33, color: '#00A6C8' },
-        { name: 'Web台账新增', value: 9, color: '#7A5AF8' }
-      ],
-      trend: {
-        labels: ['11-12', '11-16', '11-20', '11-24', '11-28', '12-02', '12-06', '12-11'],
-        created: [8, 9, 10, 8, 9, 8, 9, 7],
-        closed: [7, 8, 9, 7, 8, 7, 6, 5]
-      }
-    },
-    subjects: [
-      { name: '中建八局总包运维部', role: '总包', scope: '其他(建筑维保)', total: 10, closed: 9, avgHours: 2.0 },
-      { name: '华康医用气体维保', role: '分包', scope: '医用气体 / 高压氧舱', total: 15, closed: 13, avgHours: 2.2 },
-      { name: '洁净环境专项维保', role: '分包', scope: '净化工程 / 射线防护', total: 15, closed: 13, avgHours: 2.5 },
-      { name: '净源医疗水务运维', role: '分包', scope: '医疗纯水 / 污水处理', total: 15, closed: 12, avgHours: 2.4 },
-      { name: '智联弱电物流运维', role: '分包', scope: '物流传输 / 呼叫对讲', total: 13, closed: 10, avgHours: 2.3 }
+    orderStates: { pending: 3, processing: 5, inspecting: 3 },
+    avgHandleHours: 2.3,
+    timelyRate: 96.8,
+    vendors: [
+      { name: '医疗专项维保组', scope: '医疗专项', inProgress: 6, closed: 34, avgHours: 2.4 },
+      { name: '洁净暖通机电分包', scope: '制冷及空调', inProgress: 2, closed: 16, avgHours: 2.5 },
+      { name: '净源给排水水务', scope: '给排水系统', inProgress: 1, closed: 12, avgHours: 2.1 },
+      { name: '盛源电力工程', scope: '电力系统', inProgress: 1, closed: 11, avgHours: 2.0 },
+      { name: '热源/燃气/电梯专业组', scope: '热源·燃气·电梯', inProgress: 1, closed: 20, avgHours: 1.9 }
     ],
-    materials: {
-      outboundOrders: 28,
-      lowStockAlerts: 2,
-      topItems: [
-        { name: 'G4 初效过滤棉', spec: '595×595mm', qty: 24, unit: '片', stock: 12, warn: true },
-        { name: '医用氧气减压阀垫片', spec: 'DN20 铜质', qty: 20, unit: '套', stock: 8, warn: true },
-        { name: '次氯酸钠消毒液', spec: '20L/桶', qty: 12, unit: '桶', stock: 24, warn: false },
-        { name: 'RO 阻垢剂药液', spec: '25kg/桶', qty: 9, unit: '桶', stock: 18, warn: false },
-        { name: '床头呼叫按键模块', spec: 'IP-H08型', qty: 7, unit: '个', stock: 15, warn: false }
-      ]
+    supervision: {
+      overdue: 0,
+      highRiskActive: 1,
+      highRiskTargetId: 'pure-water',
+      highRiskLabel: '医疗纯水电导率',
+      awaitingAccept: 3
+    },
+    trend: {
+      labels: ['11-15', '11-20', '11-25', '11-30', '12-05', '12-10', '12-14'],
+      created: [14, 16, 15, 13, 16, 15, 15],
+      closed: [13, 15, 14, 12, 14, 13, 12]
     }
-  },
+  }),
 
-  all: {
-    updatedAt: '2026-12-11 09:30',
-    hazard: {
-      total: 52,
+  all: buildRangePayload({
+    updatedAt: '2026-12-14 14:30',
+    sysDynamic: {
+      electrical: { inProgress: 1, closed: 28, pendingHazards: 0, status: 'normal' },
+      heat_source: { inProgress: 1, closed: 18, pendingHazards: 0, status: 'normal' },
+      gas_supply: { inProgress: 0, closed: 14, pendingHazards: 0, status: 'normal' },
+      hvac: { inProgress: 2, closed: 38, pendingHazards: 1, status: 'warn' },
+      water_supply_drainage: { inProgress: 1, closed: 31, pendingHazards: 0, status: 'normal' },
+      elevator: { inProgress: 0, closed: 17, pendingHazards: 0, status: 'normal' },
+      medical_specialties: { inProgress: 6, closed: 79, pendingHazards: 3, status: 'alarm' }
+    },
+    // 问题来源总和 = 152 + 84 = 236（与总工单 11 + 225 = 236 一致）
+    sourceSplit: {
+      total: 236,
+      selfCheck: 152,
+      hospitalReport: 84,
+      selfRate: 64.4,
+      hospitalRate: 35.6
+    },
+    hazardStats: {
       pending: 4,
-      resolved: 48,
-      closeRate: 92.3,
-      bySource: [
-        { name: 'AI 随手拍', value: 38, color: '#2173D8' },
-        { name: 'Web 人工排查', value: 14, color: '#7A5AF8' }
-      ]
+      resolved: 92,
+      total: 96,
+      closeRate: 95.8
     },
-    workOrder: {
-      total: 142,
-      pending: 3,
-      processing: 5,
-      inspecting: 3,
-      closed: 131,
-      inProgressTotal: 11,
-      closeRate: 92.3,
-      avgHandleHours: 2.2,
-      avgTotalHours: 5.1,
-      byCategory: [
-        { name: '医用气体', value: 25, color: '#2173D8' },
-        { name: '净化工程', value: 23, color: '#00B8A9' },
-        { name: '其他(总包)', value: 22, color: '#6B7A90' },
-        { name: '医疗纯水', value: 19, color: '#00A6C8' },
-        { name: '物流传输', value: 14, color: '#FF9500' },
-        { name: '呼叫对讲', value: 13, color: '#E0409A' },
-        { name: '污水处理', value: 12, color: '#107C10' },
-        { name: '射线防护', value: 8, color: '#7A5AF8' },
-        { name: '高压氧舱', value: 6, color: '#D93025' }
-      ],
-      bySource: [
-        { name: 'AI隐患随手拍转单', value: 52, color: '#2173D8' },
-        { name: '小程序问题上报', value: 71, color: '#00A6C8' },
-        { name: 'Web台账新增', value: 19, color: '#7A5AF8' }
-      ],
-      trend: {
-        labels: ['07月', '08月', '09月', '10月', '11月', '12月'],
-        created: [18, 22, 24, 26, 28, 24],
-        closed: [18, 22, 24, 25, 26, 16]
-      }
-    },
-    subjects: [
-      { name: '中建八局总包运维部', role: '总包', scope: '其他(建筑维保)', total: 22, closed: 21, avgHours: 1.9 },
-      { name: '华康医用气体维保', role: '分包', scope: '医用气体 / 高压氧舱', total: 31, closed: 29, avgHours: 2.1 },
-      { name: '洁净环境专项维保', role: '分包', scope: '净化工程 / 射线防护', total: 31, closed: 29, avgHours: 2.4 },
-      { name: '净源医疗水务运维', role: '分包', scope: '医疗纯水 / 污水处理', total: 31, closed: 28, avgHours: 2.3 },
-      { name: '智联弱电物流运维', role: '分包', scope: '物流传输 / 呼叫对讲', total: 27, closed: 24, avgHours: 2.2 }
+    orderStates: { pending: 3, processing: 5, inspecting: 3 },
+    avgHandleHours: 2.2,
+    timelyRate: 97.4,
+    vendors: [
+      { name: '医疗专项维保组', scope: '医疗专项', inProgress: 6, closed: 79, avgHours: 2.3 },
+      { name: '洁净暖通机电分包', scope: '制冷及空调', inProgress: 2, closed: 38, avgHours: 2.4 },
+      { name: '净源给排水水务', scope: '给排水系统', inProgress: 1, closed: 31, avgHours: 2.1 },
+      { name: '盛源电力工程', scope: '电力系统', inProgress: 1, closed: 28, avgHours: 1.9 },
+      { name: '热源/燃气/电梯专业组', scope: '热源·燃气·电梯', inProgress: 1, closed: 49, avgHours: 1.8 }
     ],
-    materials: {
-      outboundOrders: 64,
-      lowStockAlerts: 2,
-      topItems: [
-        { name: 'G4 初效过滤棉', spec: '595×595mm', qty: 56, unit: '片', stock: 12, warn: true },
-        { name: '医用氧气减压阀垫片', spec: 'DN20 铜质', qty: 42, unit: '套', stock: 8, warn: true },
-        { name: '次氯酸钠消毒液', spec: '20L/桶', qty: 30, unit: '桶', stock: 24, warn: false },
-        { name: 'RO 阻垢剂药液', spec: '25kg/桶', qty: 22, unit: '桶', stock: 18, warn: false },
-        { name: '床头呼叫按键模块', spec: 'IP-H08型', qty: 16, unit: '个', stock: 15, warn: false }
-      ]
+    supervision: {
+      overdue: 0,
+      highRiskActive: 1,
+      highRiskTargetId: 'pure-water',
+      highRiskLabel: '医疗纯水电导率',
+      awaitingAccept: 3
+    },
+    trend: {
+      labels: ['07月', '08月', '09月', '10月', '11月', '12月'],
+      created: [32, 38, 41, 43, 45, 37],
+      closed: [32, 38, 41, 42, 43, 29]
     }
-  }
+  })
 }
-
-// 实时业务闭环动态（覆盖 V1.4 核心全流程：AI随手拍、自动路由、转单、物资出库、验收销号）
-export const RECENT_ACTIVITIES = [
-  {
-    id: 'ACT-01',
-    tag: 'AI随手拍',
-    tagType: 'primary',
-    title: 'RO纯水产水电导率偏高 → 自动匹配风险点并转工单',
-    meta: '医技楼2F · 自动路由至 净源医疗水务运维',
-    time: '09:18',
-    target: '/work-order'
-  },
-  {
-    id: 'ACT-02',
-    tag: '主体转单',
-    tagType: 'info',
-    title: '负压吸引真空度预警工单已接单并转交处理人',
-    meta: '华康医用气体维保 · 管理员 → 李强（处理中）',
-    time: '08:52',
-    target: '/work-order'
-  },
-  {
-    id: 'ACT-03',
-    tag: '物资出库',
-    tagType: 'warning',
-    title: '手术部初效滤网更换提交结果，自动出库 G4 滤棉×4',
-    meta: '洁净环境专项维保 · 库存已同步扣减 · 待验收',
-    time: '昨天 17:35',
-    target: '/work-order'
-  },
-  {
-    id: 'ACT-04',
-    tag: '验收销号',
-    tagType: 'success',
-    title: '住院部B栋3F氧气阀门渗漏工单院方验收通过',
-    meta: '工单已关闭 · 关联隐患 HZ-2026-007 同步已处理',
-    time: '昨天 16:10',
-    target: '/hazards'
-  },
-  {
-    id: 'ACT-05',
-    tag: '问题上报',
-    tagType: 'primary',
-    title: '门诊大厅走廊吊顶松动（其他分类）自动路由总包',
-    meta: '中建八局总包运维部 · 已进入主体待处理列表',
-    time: '昨天 14:20',
-    target: '/work-order'
-  },
-  {
-    id: 'ACT-06',
-    tag: '验收销号',
-    tagType: 'success',
-    title: '气动物流3#站点卡堵工单完成复核关闭',
-    meta: '智联弱电物流运维 · 实际处理耗时 1.6h',
-    time: '昨天 11:05',
-    target: '/work-order'
-  }
-]

@@ -30,7 +30,7 @@ export function useEcharts(domRef, optionFactory) {
       return
     }
     if (el.clientWidth === 0 && el.clientHeight === 0) return
-    chart = echarts.init(el)
+    chart = echarts.init(el, null, { renderer: 'svg' })
     if (optionFactory) chart.setOption(optionFactory())
   }
 

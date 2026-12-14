@@ -164,7 +164,7 @@ function renderCurves() {
     activeSpec.value.curves.forEach((c) => {
       const el = curveDomMap.get(c.key)
       if (!el || el.clientWidth === 0) return
-      const inst = echarts.init(el)
+      const inst = echarts.init(el, null, { renderer: 'svg' })
       inst.setOption(buildCurveOption(c))
       chartInstances.set(c.key, inst)
     })
